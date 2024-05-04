@@ -19,7 +19,7 @@ class TreeNode:
     # Select child to explore in MCTS with selection strategy (UCB1 in the future)
     def select_child(self):
         selected_child = None
-        # impleement exploration for child in self.children: 
+        # implement exploration for child in self.children: 
         return selected_child
     
 class MCTS:
@@ -45,6 +45,7 @@ class MCTS:
     # Implement simulation strategy
     def simulate_playout(self, state):
         result = 0
+        # Implement this
         return result
 
     # Back propagate all the way up
@@ -83,7 +84,7 @@ class State:
     def get_possible_states(self):
         # Generate all possible states resulting from valid placements
         possible_states = []
-        for tetromino in tetronominoes:
+        for tetromino in self.tetronominoes:
             if self.valid_placement(tetromino):
                 new_state = self.update_state(tetromino)
                 possible_states.append(State(new_state))
