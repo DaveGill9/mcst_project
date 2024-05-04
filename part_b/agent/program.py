@@ -2,13 +2,14 @@
 # Project Part B: Game Playing Agent
 
 from referee.game import PlayerColor, Action, PlaceAction, Coord
-
+from .mcts import MCTS
 
 class Agent:
     """
     This class is the "entry point" for your agent, providing an interface to
     respond to various Tetress game events.
     """
+
 
     def __init__(self, color: PlayerColor, **referee: dict):
         """
@@ -21,6 +22,9 @@ class Agent:
                 print("Testing: I am playing as RED")
             case PlayerColor.BLUE:
                 print("Testing: I am playing as BLUE")
+
+        self.mcts = MCTS()  # Intialise MCTS object. NEED A TREESTATE TO INITIALISE WITH!!!
+
 
     def action(self, **referee: dict) -> Action:
         """
@@ -50,6 +54,11 @@ class Agent:
                     Coord(2, 6)
                 )
 
+        # Run MCTS to select the best action
+        selected_action = self.mcts.search(1000)
+        
+        return selected_action
+
     def update(self, color: PlayerColor, action: Action, **referee: dict):
         """
         This method is called by the referee after an agent has taken their
@@ -64,3 +73,5 @@ class Agent:
         # demonstration purposes. You should replace this with your own logic
         # to update your agent's internal game state representation.
         print(f"Testing: {color} played PLACE action: {c1}, {c2}, {c3}, {c4}")
+
+        self.mcts.update_tree(action)

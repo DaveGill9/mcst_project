@@ -19,7 +19,7 @@ class TreeNode:
     # Select child to explore in MCTS with selection strategy (UCB1 in the future)
     def select_child(self):
         selected_child = None
-        # for child in self.children:
+        # impleement exploration for child in self.children: 
         return selected_child
     
 class MCTS:
@@ -59,11 +59,25 @@ class MCTS:
         # Implement selection of the best child node
         return
     
-class GameState:
-    tetronominoes = []
+    # Method to update the MCTS tree based on action
+        # NEED TO:
+            #1. SEARCH ALL CHILDREN NODES OF MCTS TREE TO FIND THE ONE WITH CORRESPONDING ACTION
+            #2. MAKE THIS CHILD THE ROOT  
+    def update_tree(self, action):
+        # Search for the child node corresponding to the action
+        for child in self.root.children:
+            if child.state.action == action:
+                self.root = child
+                self.root.parent = None  # Make the child node the new root
+                break
+    
+class State:
+    tetronominoes = [] #implement
+    board = {}
 
-    def __init__(self, board):
-        self.board = board
+    def __init__(self, action):
+        self.action = action
+        #Put action into board dict
 
     # Called on TreeNode.expand
     def get_possible_states(self):
@@ -71,16 +85,18 @@ class GameState:
         possible_states = []
         for tetromino in tetronominoes:
             if self.valid_placement(tetromino):
-                new_board = self.update_board(tetromino)
-                possible_states.append(GameState(new_board))
+                new_state = self.update_state(tetromino)
+                possible_states.append(State(new_state))
         return possible_states
 
 
     # Check if tetronomino placement is valid
     def valid_placement(tetromino):
+        #implement
         return
 
 
-    # Logic to update the board with a new tetromino placement
-    def update_board(self, placement):
-        return self.board
+    # Logic to update the state with a new tetromino placement. Used to create children states in get_possible_states
+    def update_state(self, placement):
+        # Implement the removal of any rows/columns (__init__ handles the adding to board dictionary already)
+        return self.state
