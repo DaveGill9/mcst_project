@@ -1,5 +1,5 @@
 from typing import Any
-from referee.game import PlayerColor, Action, PlaceAction, Coord, Direction
+from referee.game import PlayerColor, Action, PlaceAction, Coord
 import random, math
 
 BOARD_SIZE = 11
@@ -109,11 +109,26 @@ class State:
         return coord_list
 
     # Check if tetronomino placement is valid
-    def valid_placement(tetromino: list, curr_board: dict):
+    def valid_placement(tetromino: list, curr_state):
+        curr_board = curr_state.board
+        adjacent = False
         for coord in tetromino:
+            # If coord already occupied on board return false
             if coord in curr_board:
                 return False
-        return True
+            
+            # Check if any valid adjacent blocks 
+            if not adjacent:
+                adjacent_list = [
+                    coord.copy().up(1), 
+                    coord.copy().down(1), 
+                    coord.copy().left(1),
+                    coord.copy().right(1)
+                ]
+                for adj_coord in adjacent_list:
+                    if adj_coord in curr_board and curr_board[adj_coord] == curr_state.color:
+                        adjacent = True
+        return adjacent
 
 
     # Logic to update the state with a new tetromino placement. Used to create children states in get_possible_states
