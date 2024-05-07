@@ -1,5 +1,8 @@
 from typing import Any
+from referee.game import PlayerColor, Action, PlaceAction, Coord, Direction
 import random, math
+
+BOARD_SIZE = 11
 
 class TreeNode:
     def __init__(self, state: Any):
@@ -73,31 +76,177 @@ class MCTS:
                 break
     
 class State:
-    tetronominoes = [] #implement
-    board = {}
 
-    def __init__(self, action):
+    def __init__(self, board, action, PlayerColor):
+        self.board = board
         self.action = action
+        self.colour = PlayerColor
         #Put action into board dict
 
     # Called on TreeNode.expand
-    def get_possible_states(self):
-        # Generate all possible states resulting from valid placements
+    def get_possible_states(curr_state):
         possible_states = []
-        for tetromino in self.tetronominoes:
-            if self.valid_placement(tetromino):
-                new_state = self.update_state(tetromino)
-                possible_states.append(State(new_state))
+        curr_board = curr_state.board
+        for coord, coord_colour in curr_board.items():
+            if (coord_colour == curr_state.colour):
+                for test_coord in curr_state.potential_placements(coord, curr_board):
+                    # Tetromino is just a list of 4 coordinates
+                    for tetromino in Tetromino.get_all_tetrominos(test_coord):
+                        if curr_state.valid_placement(tetromino, curr_state):
+                            new_state = curr_state.update_state(tetromino)
+                            possible_states.append(State(new_state))
         return possible_states
 
+    # get all possible placement coords
+    def potential_placements(coord: Coord, curr_board: dict):
+        coord_list = set()
+        for r_offset in range(-4, 4 + 1):
+            for c_offset in range(-4, 4 + 1):
+                if abs(r_offset) + abs(c_offset) <= 4:
+                    new_coord = Coord((coord.r + r_offset) % BOARD_SIZE, (coord.c + c_offset) % BOARD_SIZE)
+                    if new_coord not in curr_board:
+                        coord_list.add(new_coord)
+        return coord_list
 
     # Check if tetronomino placement is valid
-    def valid_placement(tetromino):
-        #implement
-        return
+    def valid_placement(tetromino: list, curr_board: dict):
+        for coord in tetromino:
+            if coord in curr_board:
+                return False
+        return True
 
 
     # Logic to update the state with a new tetromino placement. Used to create children states in get_possible_states
-    def update_state(self, placement):
-        # Implement the removal of any rows/columns (__init__ handles the adding to board dictionary already)
-        return self.state
+    def update_state(tetromino: list, curr_state):
+        new_board = curr_state.board.copy()
+        for c1, c2, c3, c4 in tetromino:
+            action = PlaceAction(c1,c2,c3,c4)
+        for coord in tetromino:
+            if coord not in new_board:
+                new_board[coord] = curr_state.colour
+        # remove line code here
+        return State(new_board, action, curr_state.colour)
+    
+class Tetromino:
+
+    variations = {
+        "O": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).down(1),
+            Coord(0, 0).right(1).down(1)
+        ],
+        "I-H": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(2),
+            Coord(0, 0).right(3)
+        ],
+        "I-V": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(2),
+            Coord(0, 0).down(3)
+        ],
+        "T-U": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).right(1),
+            Coord(0, 0).up(1).left(1)
+        ],
+        "T-R": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).down(1),
+            Coord(0, 0).right(1).up(1)
+        ],
+        "T-D": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).left(1),
+            Coord(0, 0).down(1).right(1)
+        ],
+        "T-L": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).up(1),
+            Coord(0, 0).left(1).down(1)
+        ],
+        "L-U": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).up(1),
+            Coord(0, 0).left(1).up(2)
+        ],
+        "L-R": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).right(1),
+            Coord(0, 0).up(1).right(2)
+        ],
+        "L-D": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).down(1),
+            Coord(0, 0).right(1).down(2)
+        ],
+        "L-L": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).left(1),
+            Coord(0, 0).down(1).left(2)
+        ],
+        "J-U": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).up(1),
+            Coord(0, 0).right(1).up(2)
+        ],
+        "J-R": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).right(1),
+            Coord(0, 0).down(1).right(2)
+        ],
+        "J-D": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).down(1),
+            Coord(0, 0).left(1).down(2)
+        ],
+        "J-L": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).left(1),
+            Coord(0, 0).up(1).left(2)
+        ],
+        "S-H": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).up(1),
+            Coord(0, 0).right(2).up(1)
+        ],
+        "S-V": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).left(1),
+            Coord(0, 0).up(2).left(1)
+        ],
+        "Z-H": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).up(1),
+            Coord(0, 0).left(2).up(1)
+        ],
+        "Z-V": [Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).left(1),
+            Coord(0, 0).down(2).left(1)
+        ]
+    }
+
+    def get_all_tetrominos(self, coord: Coord):
+        return_shape = []
+        for tetromino in Tetromino.variations.values():
+            for pos in tetromino:
+                return_shape.append(coord.__add__(pos))

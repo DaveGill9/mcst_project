@@ -7,7 +7,7 @@ from .mcts import MCTS
 class Agent:
     """
     This class is the "entry point" for your agent, providing an interface to
-    respond to various Tetress game events.
+    respond to various Tetress game events.`
     """
 
 
@@ -22,9 +22,7 @@ class Agent:
                 print("Testing: I am playing as RED")
             case PlayerColor.BLUE:
                 print("Testing: I am playing as BLUE")
-
         self.mcts = MCTS()  # Intialise MCTS object. NEED A TREESTATE TO INITIALISE WITH!!!
-
 
     def action(self, **referee: dict) -> Action:
         """
@@ -75,3 +73,4 @@ class Agent:
         print(f"Testing: {color} played PLACE action: {c1}, {c2}, {c3}, {c4}")
 
         self.mcts.update_tree(action)
+
