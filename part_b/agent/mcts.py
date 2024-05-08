@@ -19,22 +19,20 @@ class TreeNode:
             child_node = TreeNode(state, parent=self)
             self.children.append(child_node)
 
-    # Select child to explore in MCTS with selection strategy (UCB1 in the future)
+    # Select child to explore in MCTS with random selection strategy (UCB1 in the future) 😼
     def select_child(self):
-        selected_child = None
-        # implement exploration for child in self.children: 
-        return selected_child
+        return random.choice(self.children)
     
 class MCTS:
     def __init__(self, state):
         self.root = TreeNode(state)
 
-    # Conduct a search (all simulations)
+    # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
             node = self.select(self.root)
-            value = self.simulate_playout(node.state)
-            self.back_propagate(node, value)
+            end_node = self.simulate_playout(node)
+            self.back_propagate(end_node)
 
         best_child = self.best_child(self.root)
         return best_child.state
@@ -45,23 +43,38 @@ class MCTS:
         selected_node = node.select_child()
         return selected_node
 
-    # Implement simulation strategy
-    def simulate_playout(self, state):
-        result = 0
-        # Implement this
-        return result
+    # Implement simulation strategy ⭐
+    def simulate_playout(self, node):
+        current_node  = node
+        while not current_node.is_terminal: #GOTTA MAKE THIS ATTRIBUTE. Ok so make it an attribute, that's normally None  but is set to playercolor red/blue in update_state if a line/colum ngets removed. and if the node becomes root node,  set it back to None. :D
+            current_node = current_node.select_child()
+        return current_node
 
-    # Back propagate all the way up
-    def back_propagate(self, node, result):
+    # Back propagate all the way up ⭐
+    def back_propagate(self, node):
+        winner = node.state.color
         while node is not None:
             node.visits += 1
-            node.wins += result
+            if node.state.color == winner:
+                node.wins += 1
             node = node.parent
 
-    # Return best move to agent
+    # Return best move to agent by finding child node with best win percentage ⭐
     def best_move(self):
-        # Implement selection of the best child node
-        return
+        best_child = None
+        best_win_rate = -1
+        for child in self.root.children:
+            # Calculate win rate for child node
+            if child.visits > 0:
+                win_rate = child.wins / child.visits
+            else:
+                # If the child has not been visited, consider win rate as 0
+                win_rate = 0
+
+            if win_rate > best_win_rate:
+                best_child = child
+                best_win_rate = win_rate
+        return best_child
     
     # Method to update the MCTS tree based on action
         # NEED TO:
@@ -73,6 +86,7 @@ class MCTS:
             if child.state.action == action:
                 self.root = child
                 self.root.parent = None  # Make the child node the new root
+                self.root.state.is_terminal = None # If this was a terminal state, reset so it isn't⭐
                 break
     
 class State:
@@ -81,6 +95,7 @@ class State:
         self.board = board
         self.action = action
         self.colour = PlayerColor
+        self.is_terminal = PlayerColor
         #Put action into board dict
 
     # Called on TreeNode.expand
@@ -139,8 +154,9 @@ class State:
         for coord in tetromino:
             if coord not in new_board:
                 new_board[coord] = curr_state.colour
-        # remove line code here
+        # remove line code here ⭐ If remove line, set is_terminal to the colour that won from this line being removed
         return State(new_board, action, curr_state.colour)
+    
     
 class Tetromino:
 
