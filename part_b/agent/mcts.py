@@ -146,15 +146,37 @@ class State:
         return adjacent
 
 
-    # Logic to update the state with a new tetromino placement. Used to create children states in get_possible_states
+    # Logic to update the state with a new tetromino placement.
     def update_state(tetromino: list, curr_state):
+        rows_to_remove = set()
+        cols_to_remove = set()
+
+        # Prepare new state data
         new_board = curr_state.board.copy()
         for c1, c2, c3, c4 in tetromino:
             action = PlaceAction(c1,c2,c3,c4)
         for coord in tetromino:
-            if coord not in new_board:
-                new_board[coord] = curr_state.colour
-        # remove line code here ⭐ If remove line, set is_terminal to the colour that won from this line being removed
+            rows_to_remove.add(coord.r)
+            cols_to_remove.add(coord.c)
+            new_board[coord] = curr_state.colour
+        
+        # Check rows & cols of added tetromino for complete lines
+        for row in rows_to_remove:
+            for c in range(BOARD_SIZE):
+                if Coord(row,c) not in new_board:
+                    rows_to_remove.pop(row) 
+        for col in cols_to_remove:
+            for r in range(BOARD_SIZE):
+                if Coord(r,col) not in new_board:
+                    cols_to_remove.pop(col) 
+        
+        # Removes full rows & cols in new board
+        for row in rows_to_remove:
+            for c in range(BOARD_SIZE):
+                new_board.pop(Coord(row, c))
+        for col in cols_to_remove:
+            for r in range(BOARD_SIZE):
+                new_board.pop(Coord(r, col))
         return State(new_board, action, curr_state.colour)
     
     
