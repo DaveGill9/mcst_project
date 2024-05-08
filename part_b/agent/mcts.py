@@ -52,10 +52,10 @@ class MCTS:
 
     # Back propagate all the way up ⭐
     def back_propagate(self, node):
-        winner = node.state.color
+        winner = node.state.is_terminal
         while node is not None:
             node.visits += 1
-            if node.state.color == winner:
+            if node.state.color == winner: # Not necessarily be true for even for the terminal state
                 node.wins += 1
             node = node.parent
 
@@ -86,7 +86,7 @@ class MCTS:
             if child.state.action == action:
                 self.root = child
                 self.root.parent = None  # Make the child node the new root
-                self.root.state.is_terminal = None # If this was a terminal state, reset so it isn't⭐
+                self.root.state.is_terminal = None # If this was a terminal state, reset so it isn't ⭐
                 break
     
 class State:
@@ -95,7 +95,7 @@ class State:
         self.board = board
         self.action = action
         self.colour = PlayerColor
-        self.is_terminal = PlayerColor
+        self.is_terminal = PlayerColor # sets to None. only a colour if state is terminal
         #Put action into board dict
 
     # Called on TreeNode.expand
@@ -178,7 +178,6 @@ class State:
             for r in range(BOARD_SIZE):
                 new_board.pop(Coord(r, col))
         return State(new_board, action, curr_state.colour)
-    
     
 class Tetromino:
 
