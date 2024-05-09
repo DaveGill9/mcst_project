@@ -16,7 +16,8 @@ class TreeNode:
     def expand(self):
         possible_states = self.state.get_possible_states()
         for state in possible_states:
-            child_node = TreeNode(state, parent=self)
+            child_node = TreeNode(state)
+            child_node.parent = self
             self.children.append(child_node)
 
     # Select child to explore in MCTS with random selection strategy (UCB1 in the future) 😼
@@ -24,29 +25,46 @@ class TreeNode:
         return random.choice(self.children)
     
 class MCTS:
-    def __init__(self, state):
-        self.root = TreeNode(state)
+    def __init__(self):
+        self.root = None
+
+    def start(self, action, colour):
+        if self.root == None:
+            board = {}
+            for coord in action:
+                board[coord] = colour
+            self.root = TreeNode(State(board, action, colour))
+        else:
+            curr_state = self.root.state
+            curr_state.action = action
+            curr_state.colour = colour
+            for coord in action:
+                curr_state.board[coord] = colour
+
 
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
-            node = self.select(self.root)
-            end_node = self.simulate_playout(node)
+            # node = self.select_node_to_expand() # DELETE THIS I THINK
+            end_node = self.simulate_playout(self.root)
             self.back_propagate(end_node)
 
         best_child = self.best_child(self.root)
         return best_child.state
 
-    # Calls select_child on root node
-    def select_node_to_expand(self):
-        node = self.root
-        selected_node = node.select_child()
-        return selected_node
+    #DELETE THIS AS WELL I THINK
+    # # Calls select_child on root node
+    # def select_node_to_expand(self):
+    #     node = self.root
+    #     selected_node = node.select_child()
+    #     return selected_node
 
     # Implement simulation strategy ⭐
     def simulate_playout(self, node):
         current_node  = node
-        while not current_node.is_terminal: #GOTTA MAKE THIS ATTRIBUTE. Ok so make it an attribute, that's normally None  but is set to playercolor red/blue in update_state if a line/colum ngets removed. and if the node becomes root node,  set it back to None. :D
+        while not current_node.state.is_terminal: #GOTTA MAKE THIS ATTRIBUTE. Ok so make it an attribute, that's normally None  but is set to playercolor red/blue in update_state if a line/colum ngets removed. and if the node becomes root node,  set it back to None. :D
+            if current_node.children == []:
+                current_node.expand()
             current_node = current_node.select_child()
         return current_node
 
@@ -55,7 +73,7 @@ class MCTS:
         winner = node.state.is_terminal
         while node is not None:
             node.visits += 1
-            if node.state.color == winner: # Not necessarily be true for even for the terminal state
+            if node.state.colour == winner: # Not necessarily be true for even for the terminal state
                 node.wins += 1
             node = node.parent
 
@@ -95,25 +113,25 @@ class State:
         self.board = board
         self.action = action
         self.colour = PlayerColor
-        self.is_terminal = PlayerColor # sets to None. only a colour if state is terminal
-        #Put action into board dict
+        self.is_terminal = None 
 
     # Called on TreeNode.expand
     def get_possible_states(curr_state):
         possible_states = []
         curr_board = curr_state.board
         for coord, coord_colour in curr_board.items():
-            if (coord_colour == curr_state.colour):
-                for test_coord in curr_state.potential_placements(coord, curr_board):
+            if (coord_colour != curr_state.colour):
+                for test_coord in list(curr_state.potential_placements(coord, curr_board)):
                     # Tetromino is just a list of 4 coordinates
                     for tetromino in Tetromino.get_all_tetrominos(test_coord):
                         if curr_state.valid_placement(tetromino, curr_state):
                             new_state = curr_state.update_state(tetromino)
-                            possible_states.append(State(new_state))
+                            if new_state != None: 
+                                possible_states.append(new_state)
         return possible_states
 
     # get all possible placement coords
-    def potential_placements(coord: Coord, curr_board: dict):
+    def potential_placements(self, coord: Coord, curr_board: dict):
         coord_list = set()
         for r_offset in range(-4, 4 + 1):
             for c_offset in range(-4, 4 + 1):
@@ -124,7 +142,7 @@ class State:
         return coord_list
 
     # Check if tetronomino placement is valid
-    def valid_placement(tetromino: list, curr_state):
+    def valid_placement(self, tetromino: list, curr_state):
         curr_board = curr_state.board
         adjacent = False
         for coord in tetromino:
@@ -135,50 +153,107 @@ class State:
             # Check if any valid adjacent blocks 
             if not adjacent:
                 adjacent_list = [
-                    coord.copy().up(1), 
-                    coord.copy().down(1), 
-                    coord.copy().left(1),
-                    coord.copy().right(1)
+                    Coord(0, 0).up(1).__add__(coord), 
+                    Coord(0, 0).down(1).__add__(coord), 
+                    Coord(0, 0).left(1).__add__(coord),
+                    Coord(0, 0).right(1).__add__(coord)
                 ]
                 for adj_coord in adjacent_list:
-                    if adj_coord in curr_board and curr_board[adj_coord] == curr_state.color:
+                    if adj_coord in curr_board and curr_board[adj_coord] != curr_state.colour:
                         adjacent = True
         return adjacent
 
 
     # Logic to update the state with a new tetromino placement.
-    def update_state(tetromino: list, curr_state):
-        rows_to_remove = set()
-        cols_to_remove = set()
+    def update_state(self, tetromino: list):
+        rows_to_check = set()
+        cols_to_check = set()
 
         # Prepare new state data
-        new_board = curr_state.board.copy()
-        for c1, c2, c3, c4 in tetromino:
-            action = PlaceAction(c1,c2,c3,c4)
+        new_board = self.board.copy()
+        c1, c2, c3, c4 = tetromino
+        action = PlaceAction(c1,c2,c3,c4)
         for coord in tetromino:
-            rows_to_remove.add(coord.r)
-            cols_to_remove.add(coord.c)
-            new_board[coord] = curr_state.colour
+            rows_to_check.add(coord.r)
+            cols_to_check.add(coord.c)
+            new_board[coord] = self.colour.opponent
         
         # Check rows & cols of added tetromino for complete lines
-        for row in rows_to_remove:
+        rows_to_remove = rows_to_check.copy()
+        cols_to_remove = cols_to_check.copy()
+        for row in rows_to_check:
             for c in range(BOARD_SIZE):
                 if Coord(row,c) not in new_board:
-                    rows_to_remove.pop(row) 
-        for col in cols_to_remove:
+                    rows_to_remove.remove(row)
+                    break 
+        for col in cols_to_check:
             for r in range(BOARD_SIZE):
                 if Coord(r,col) not in new_board:
-                    cols_to_remove.pop(col) 
-        
+                    cols_to_remove.remove(col) 
+                    break
+        # print(cols_to_remove)
+        # print(rows_to_remove)
         # Removes full rows & cols in new board
+        colours_removed = {PlayerColor.RED: 0, PlayerColor.BLUE: 0}
         for row in rows_to_remove:
             for c in range(BOARD_SIZE):
+                colours_removed[new_board[Coord(row, c)]] += 1
                 new_board.pop(Coord(row, c))
         for col in cols_to_remove:
             for r in range(BOARD_SIZE):
+                colours_removed[new_board[Coord(r, col)]] += 1
                 new_board.pop(Coord(r, col))
-        return State(new_board, action, curr_state.colour)
+
+        new_state = State(new_board, action, self.colour.opponent)
+
+        if len(rows_to_remove) != 0 or len(cols_to_remove) != 0:
+            if colours_removed[PlayerColor.RED] == colours_removed[PlayerColor.BLUE]:
+                new_state.is_terminal = self.colour.opponent
+            else:
+                new_state.is_terminal = min(colours_removed, key=colours_removed.get)
+            print(new_state.is_terminal)
     
+        return new_state
+    
+    def apply_ansi(
+        text: str, 
+        bold: bool = True, 
+        color: str | None = None
+    ):
+
+        bold_code = "\033[1m" if bold else ""
+        color_code = ""
+        if color == "r":
+            color_code = "\033[31m"
+        if color == "b":
+            color_code = "\033[34m"
+        return f"{bold_code}{color_code}{text}\033[0m"
+    
+    def render_board(
+        self,
+        board: dict[Coord, PlayerColor], 
+        target: Coord | None = None,
+        ansi: bool = False
+    ) -> str:
+
+        output = ""
+        for r in range(BOARD_SIZE):
+            for c in range(BOARD_SIZE):
+                if board.get(Coord(r, c), None):
+                    is_target = target is not None and Coord(r, c) == target
+                    color = board[Coord(r, c)]
+                    color = "r" if color == PlayerColor.RED else "b"
+                    text = f"{color}" if not is_target else f"{color.upper()}"
+                    if ansi:
+                        output += self.apply_ansi(text, color=color)
+                    else:
+                        output += text
+                else:
+                    output += "."
+                output += " "
+            output += "\n"
+        return output
+
 class Tetromino:
 
     variations = {
@@ -297,8 +372,11 @@ class Tetromino:
         ]
     }
 
-    def get_all_tetrominos(self, coord: Coord):
-        return_shape = []
+    def get_all_tetrominos(coord: Coord):
+        shape_list = []
         for tetromino in Tetromino.variations.values():
+            return_shape = []
             for pos in tetromino:
                 return_shape.append(coord.__add__(pos))
+            shape_list.append(return_shape)
+        return shape_list
