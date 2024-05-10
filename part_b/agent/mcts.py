@@ -168,6 +168,9 @@ class State:
     def update_state(self, tetromino: list):
         rows_to_check = set()
         cols_to_check = set()
+        # Debug
+        print("Old:", self.colour)
+        print(self.render_board(self.board, None, True))
 
         # Prepare new state data
         new_board = self.board.copy()
@@ -177,6 +180,10 @@ class State:
             rows_to_check.add(coord.r)
             cols_to_check.add(coord.c)
             new_board[coord] = self.colour.opponent
+        
+        # Debug
+        print("New:")
+        print(self.render_board(new_board, None, True))
         
         # Check rows & cols of added tetromino for complete lines
         rows_to_remove = rows_to_check.copy()
@@ -191,14 +198,14 @@ class State:
                 if Coord(r,col) not in new_board:
                     cols_to_remove.remove(col) 
                     break
-        # print(cols_to_remove)
-        # print(rows_to_remove)
-        # Removes full rows & cols in new board
+        
+        # Removes lines from new board
         colours_removed = {PlayerColor.RED: 0, PlayerColor.BLUE: 0}
         for row in rows_to_remove:
             for c in range(BOARD_SIZE):
-                colours_removed[new_board[Coord(row, c)]] += 1
-                new_board.pop(Coord(row, c))
+                if c not in cols_to_remove:
+                    colours_removed[new_board[Coord(row, c)]] += 1
+                    new_board.pop(Coord(row, c))
         for col in cols_to_remove:
             for r in range(BOARD_SIZE):
                 colours_removed[new_board[Coord(r, col)]] += 1
@@ -211,11 +218,11 @@ class State:
                 new_state.is_terminal = self.colour.opponent
             else:
                 new_state.is_terminal = min(colours_removed, key=colours_removed.get)
-            print(new_state.is_terminal)
-    
+
         return new_state
     
     def apply_ansi(
+        self,
         text: str, 
         bold: bool = True, 
         color: str | None = None
@@ -245,7 +252,7 @@ class State:
                     color = "r" if color == PlayerColor.RED else "b"
                     text = f"{color}" if not is_target else f"{color.upper()}"
                     if ansi:
-                        output += self.apply_ansi(text, color=color)
+                        output += self.apply_ansi(text, bold = False, color=color)
                     else:
                         output += text
                 else:
