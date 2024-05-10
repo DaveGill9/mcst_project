@@ -47,12 +47,12 @@ class Agent:
                     return PlaceAction(
                         Coord(2, 7), 
                         Coord(2, 8), 
-                        Coord(1, 8), 
+                        Coord(1, 8),
                         Coord(1, 9)
                     )
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(5)
+        selected_action = self.mcts.search(1)
         return selected_action
 
     def update(self, color: PlayerColor, action: Action, **referee: dict):
@@ -66,14 +66,20 @@ class Agent:
         place_action: PlaceAction = action
         self.counter += 1
         if self.counter <= 2:
+            print(self.counter)
             self.mcts.start(place_action.coords, color)    
-        c1, c2, c3, c4 = place_action.coords
-
+            c1, c2, c3, c4 = place_action.coords
         # Here we are just printing out the PlaceAction coordinates for
         # demonstration purposes. You should replace this with your own logic
         # to update your agent's internal game state representation.
-        print(f"Testing: {color} played PLACE action: {c1}, {c2}, {c3}, {c4}")
+        
+            print(f"Testing: {color} played PLACE action: {c1}, {c2}, {c3}, {c4}")
+        else:
+            self.mcts.update_tree(action)
+        
 
 
-        self.mcts.update_tree(action)
+
+
+        
 
