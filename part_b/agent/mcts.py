@@ -1,11 +1,10 @@
-from typing import Any
 from referee.game import PlayerColor, Action, PlaceAction, Coord
 import random, math
 
 BOARD_SIZE = 11
 
 class TreeNode:
-    def __init__(self, state: Any):
+    def __init__(self, state):
         self.state = state
         self.parent = None
         self.children = []
@@ -41,37 +40,30 @@ class MCTS:
             for coord in action:
                 curr_state.board[coord] = colour
 
-
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
-            # node = self.select_node_to_expand() # DELETE THIS I THINK
-            end_node = self.simulate_playout(self.root)
+            print("ITERATION",i)
+            end_node = self.simulate_playout()
             self.back_propagate(end_node)
 
-        best_child = self.best_child(self.root)
-        return best_child.state
-
-    #DELETE THIS AS WELL I THINK
-    # # Calls select_child on root node
-    # def select_node_to_expand(self):
-    #     node = self.root
-    #     selected_node = node.select_child()
-    #     return selected_node
+        best_child = self.best_move()
+        return best_child.state.action
 
     # Implement simulation strategy ⭐
-    def simulate_playout(self, node):
-        current_node  = node
-        while not current_node.state.is_terminal: #GOTTA MAKE THIS ATTRIBUTE. Ok so make it an attribute, that's normally None  but is set to playercolor red/blue in update_state if a line/colum ngets removed. and if the node becomes root node,  set it back to None. :D
-            if current_node.children == []:
+    def simulate_playout(self):
+        current_node  = self.root
+        while current_node.state.is_terminal == None:
+            if not current_node.children:
                 current_node.expand()
-            current_node = current_node.select_child()
+            if current_node.children:
+                current_node = current_node.select_child()
         return current_node
 
     # Back propagate all the way up ⭐
     def back_propagate(self, node):
         winner = node.state.is_terminal
-        while node is not None:
+        while node:
             node.visits += 1
             if node.state.colour == winner: # Not necessarily be true for even for the terminal state
                 node.wins += 1
@@ -94,10 +86,7 @@ class MCTS:
                 best_win_rate = win_rate
         return best_child
     
-    # Method to update the MCTS tree based on action
-        # NEED TO:
-            #1. SEARCH ALL CHILDREN NODES OF MCTS TREE TO FIND THE ONE WITH CORRESPONDING ACTION
-            #2. MAKE THIS CHILD THE ROOT  
+    # Method to update the MCTS tree based on action.
     def update_tree(self, action):
         # Search for the child node corresponding to the action
         for child in self.root.children:
@@ -116,16 +105,16 @@ class State:
         self.is_terminal = None 
 
     # Called on TreeNode.expand
-    def get_possible_states(curr_state):
+    def get_possible_states(self):
         possible_states = []
-        curr_board = curr_state.board
+        curr_board = self.board
         for coord, coord_colour in curr_board.items():
-            if (coord_colour != curr_state.colour):
-                for test_coord in list(curr_state.potential_placements(coord, curr_board)):
+            if (coord_colour != self.colour):
+                for test_coord in list(self.potential_placements(coord, curr_board)):
                     # Tetromino is just a list of 4 coordinates
                     for tetromino in Tetromino.get_all_tetrominos(test_coord):
-                        if curr_state.valid_placement(tetromino, curr_state):
-                            new_state = curr_state.update_state(tetromino)
+                        if self.valid_placement(tetromino):
+                            new_state = self.update_state(tetromino)
                             if new_state != None: 
                                 possible_states.append(new_state)
         return possible_states
@@ -142,8 +131,8 @@ class State:
         return coord_list
 
     # Check if tetronomino placement is valid
-    def valid_placement(self, tetromino: list, curr_state):
-        curr_board = curr_state.board
+    def valid_placement(self, tetromino: list):
+        curr_board = self.board
         adjacent = False
         for coord in tetromino:
             # If coord already occupied on board return false
@@ -159,7 +148,7 @@ class State:
                     Coord(0, 0).right(1).__add__(coord)
                 ]
                 for adj_coord in adjacent_list:
-                    if adj_coord in curr_board and curr_board[adj_coord] != curr_state.colour:
+                    if adj_coord in curr_board and curr_board[adj_coord] != self.colour:
                         adjacent = True
         return adjacent
 
@@ -169,8 +158,8 @@ class State:
         rows_to_check = set()
         cols_to_check = set()
         # Debug
-        print("Old:", self.colour)
-        print(self.render_board(self.board, None, True))
+        # print("Old:", self.colour)
+        # print(self.render_board(self.board, None, True))
 
         # Prepare new state data
         new_board = self.board.copy()
@@ -182,8 +171,8 @@ class State:
             new_board[coord] = self.colour.opponent
         
         # Debug
-        print("New:")
-        print(self.render_board(new_board, None, True))
+        # print("New:")
+        # print(self.render_board(new_board, None, True))
         
         # Check rows & cols of added tetromino for complete lines
         rows_to_remove = rows_to_check.copy()

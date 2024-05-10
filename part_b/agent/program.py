@@ -26,6 +26,7 @@ class Agent:
         self.mcts = MCTS()  
 
     def action(self, **referee: dict) -> Action:
+        print('taking action')
         """
         This method is called by the referee each time it is the agent's turn
         to take an action. It must always return an action object. 
@@ -51,11 +52,11 @@ class Agent:
                     )
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(1000)
-        
+        selected_action = self.mcts.search(5)
         return selected_action
 
     def update(self, color: PlayerColor, action: Action, **referee: dict):
+        print("updating")
         """
         This method is called by the referee after an agent has taken their
         turn. You should use it to update the agent's internal game state. 
