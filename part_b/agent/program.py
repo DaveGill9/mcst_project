@@ -52,11 +52,11 @@ class Agent:
                     )
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(1)
+        selected_action = self.mcts.search(20)
         return selected_action
 
     def update(self, color: PlayerColor, action: Action, **referee: dict):
-        print("updating")
+        print("updating", self._color)
         """
         This method is called by the referee after an agent has taken their
         turn. You should use it to update the agent's internal game state. 
@@ -66,13 +66,8 @@ class Agent:
         place_action: PlaceAction = action
         self.counter += 1
         if self.counter <= 2:
-            print(self.counter)
             self.mcts.start(place_action.coords, color)    
             c1, c2, c3, c4 = place_action.coords
-        # Here we are just printing out the PlaceAction coordinates for
-        # demonstration purposes. You should replace this with your own logic
-        # to update your agent's internal game state representation.
-        
             print(f"Testing: {color} played PLACE action: {c1}, {c2}, {c3}, {c4}")
         else:
             self.mcts.update_tree(action)

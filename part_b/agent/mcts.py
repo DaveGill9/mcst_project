@@ -29,14 +29,12 @@ class MCTS:
 
     def start(self, action, colour):
         if self.root == None:
-            print("NONE")
             board = {}
             for coord in action:
                 board[coord] = colour
             self.root = TreeNode(State(board, action, colour))
         else:
             curr_state = self.root.state
-            print("THE OTHER ELSE", colour)
             curr_state.action = action
             curr_state.colour = colour
             for coord in action:
@@ -54,12 +52,17 @@ class MCTS:
 
     # Implement simulation strategy ⭐
     def simulate_playout(self):
-        current_node  = self.root
-        while current_node.state.is_terminal == None:
+        current_node = self.root
+        while current_node.state.is_endgame == None:
             if not current_node.children:
                 current_node.expand()
-            # Not sure why we get empty sequences without the if statement (this shouldn't be needed)
-            # if current_node.children:
+                # Polish logic here
+                if len(current_node.children) == 0:
+                    current_node.state.count_colours()
+                    return current_node
+            for child in current_node.children:
+                if child.state.is_terminal != None:
+                    return child
             current_node = current_node.select_child()
         return current_node
 
@@ -76,6 +79,8 @@ class MCTS:
     def best_move(self):
         best_child = None
         best_win_rate = -1
+        print(self.root.state.render_board(self.root.state.board, None, True))
+        print(len(self.root.children))
         for child in self.root.children:
             # Calculate win rate for child node
             if child.visits > 0:
@@ -91,25 +96,21 @@ class MCTS:
     
     # Method to update the MCTS tree based on action. Check for all orders of action ⭐
     def update_tree(self, action):
-        print("NUM COMPARISONS", len(self.root.children))
         # Search for the child node corresponding to the action
         for child in self.root.children:
-            print("COMPARING GIVEN ACTION", action.coords, "OUR ACTION", child.state.action.coords, "TRUE?", action.coords == child.state.action.coords)
             if child.state.action.coords == action.coords:
                 self.root = child
                 self.root.parent = None  # Make the child node the new root
                 self.root.state.is_terminal = None # If this was a terminal state, reset so it isn't ⭐
+                print(self.root.state.render_board(self.root.state.board, None, True))
                 return
             
         # Can't find child node corresponding to action, so make new node (theoretically only ever happening once):
         board = self.root.state.board
-        colour = self.root.state.colour.opponent
-        print("MAKING NEW NODE: ", colour)
-        for coord in action.coords:
-            board[coord] = colour
-        new_node = TreeNode(State(board, action, colour))
+        colour = self.root.state.colour
+        new_node = TreeNode(State(board, action, colour).update_state(action.coords))
         self.root = new_node
-        print("NEW NODE: ", action, self.root.state.render_board(self.root.state.board, None, True))
+        print(self.root.state.render_board(self.root.state.board, None, True))
         
     
 class State:
@@ -119,6 +120,7 @@ class State:
         self.action = action
         self.colour = PlayerColor
         self.is_terminal = None 
+        self.is_endgame = None
 
     # Called on TreeNode.expand
     def get_possible_states(self):
@@ -168,6 +170,17 @@ class State:
                         adjacent = True
         return adjacent
 
+    def count_colours(self):
+        board = self.board
+        colours_list = list(board.values())
+        red_blocks = colours_list.count(PlayerColor.RED)
+        blue_blocks = colours_list.count(PlayerColor.BLUE)
+        if red_blocks > blue_blocks:
+            self.is_endgame = PlayerColor.RED
+        elif blue_blocks > red_blocks:
+            self.is_endgame = PlayerColor.BLUE
+        else:
+            self.is_endgame = self.colour
 
     # Logic to update the state with a new tetromino placement.
     def update_state(self, tetromino: list):
