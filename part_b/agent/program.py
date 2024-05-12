@@ -23,7 +23,7 @@ class Agent:
             case PlayerColor.BLUE:
                 print("Testing: I am playing as BLUE")
         
-        self.mcts = MCTS()  
+        self.mcts = MCTS() 
 
     def action(self, **referee: dict) -> Action:
         print('taking action')
@@ -52,7 +52,8 @@ class Agent:
                     )
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(20)
+        selected_action = self.mcts.search(5)
+        print(referee["time_remaining"])
         return selected_action
 
     def update(self, color: PlayerColor, action: Action, **referee: dict):

@@ -59,6 +59,7 @@ class MCTS:
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
+            print("Iteration: ", i)
             end_node = self.simulate_playout()
             self.back_propagate(end_node)
 
@@ -96,8 +97,6 @@ class MCTS:
     def best_move(self):
         best_child = None
         best_win_rate = -1
-        print(self.root.state.render_board(self.root.state.board, None, True))
-        print(len(self.root.children))
         for child in self.root.children:
             # Calculate win rate for child node
             if child.visits > 0:
