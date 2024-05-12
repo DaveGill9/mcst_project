@@ -59,7 +59,6 @@ class MCTS:
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
-            print("ITERATION",i)
             end_node = self.simulate_playout()
             self.back_propagate(end_node)
 
@@ -69,13 +68,15 @@ class MCTS:
     # Implement simulation strategy ⭐
     def simulate_playout(self):
         current_node = self.root
-        while current_node.state.is_endgame == None:
+        while current_node.state.is_terminal == None:
             if not current_node.children:
                 current_node.expand()
-                # Polish logic here
-                if len(current_node.children) == 0: #If still no children
-                    current_node.state.count_colours()
+                # If no more children after expansion, game must be terminal set winner
+                if len(current_node.children) == 0: 
+                    winner = current_node.state.count_colours()
+                    current_node.state.is_terminal = winner
                     return current_node
+            # Check if a child is terminal
             for child in current_node.children:
                 if child.state.is_terminal != None:
                     return child
@@ -125,6 +126,7 @@ class MCTS:
         board = self.root.state.board
         colour = self.root.state.colour
         new_node = TreeNode(State(board, action, colour).update_state(action.coords))
+        new_node.state.is_terminal = None
         self.root = new_node
         print(self.root.state.render_board(self.root.state.board, None, True))
         
@@ -136,7 +138,6 @@ class State:
         self.action = action
         self.colour = PlayerColor
         self.is_terminal = None 
-        self.is_endgame = None
 
     # Called on TreeNode.expand
     def get_possible_states(self):
@@ -192,19 +193,16 @@ class State:
         red_blocks = colours_list.count(PlayerColor.RED)
         blue_blocks = colours_list.count(PlayerColor.BLUE)
         if red_blocks > blue_blocks:
-            self.is_endgame = PlayerColor.RED
+            return PlayerColor.RED
         elif blue_blocks > red_blocks:
-            self.is_endgame = PlayerColor.BLUE
+            return PlayerColor.BLUE
         else:
-            self.is_endgame = self.colour
+            return self.colour
 
     # Logic to update the state with a new tetromino placement.
     def update_state(self, tetromino: list):
         rows_to_check = set()
         cols_to_check = set()
-        # # Debug
-        # print("Old:", self.colour)
-        # print(self.render_board(self.board, None, True))
 
         # Prepare new state data
         new_board = self.board.copy()
@@ -214,10 +212,6 @@ class State:
             rows_to_check.add(coord.r)
             cols_to_check.add(coord.c)
             new_board[coord] = self.colour.opponent
-        
-        # # Debug
-        # print("New:")
-        # print(self.render_board(new_board, None, True))
         
         # Check rows & cols of added tetromino for complete lines
         rows_to_remove = rows_to_check.copy()
