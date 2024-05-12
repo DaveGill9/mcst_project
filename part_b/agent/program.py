@@ -44,16 +44,28 @@ class Agent:
                     )
                 case PlayerColor.BLUE:
                     print("Testing: BLUE is playing a PLACE action")
-                    return PlaceAction(
-                        Coord(2, 7), 
-                        Coord(2, 8), 
-                        Coord(1, 8),
-                        Coord(1, 9)
-                    )
+                    board = self.mcts.root.state.board
+                    action = PlaceAction(Coord(9, 1), Coord(9, 2), Coord(8, 2), Coord(8, 3))
+                    for coord in action.coords:
+                        if coord in board:        
+                            return PlaceAction(
+                                        Coord(2, 7), 
+                                        Coord(2, 8), 
+                                        Coord(1, 8),
+                                        Coord(1, 9)
+                                    )
+                        else:
+                            return action
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(100)
-        print(referee["time_remaining"])
+        if referee["time_remaining"] >= 80:
+            iteration = 100
+        else:
+            iteration = 150
+        selected_action = self.mcts.search(iteration)
+
+
+        print(referee["time_remaining"], iteration)
         return selected_action
 
     def update(self, color: PlayerColor, action: Action, **referee: dict):
