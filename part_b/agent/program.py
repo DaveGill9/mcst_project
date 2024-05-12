@@ -52,7 +52,7 @@ class Agent:
                     )
 
         # Run MCTS to select the best action
-        selected_action = self.mcts.search(5)
+        selected_action = self.mcts.search(100)
         print(referee["time_remaining"])
         return selected_action
 

@@ -13,9 +13,10 @@ class TreeNode:
 
     # Propagate children list
     def expand(self):
-        possible_states = self.state.get_possible_states()
+        possible_states = self.state.get_possible_states(self.state.iterations)
         for state in possible_states:
             child_node = TreeNode(state)
+            child_node.state.iterations = self.state.iterations
             child_node.parent = self
             self.children.append(child_node)
 
@@ -59,7 +60,7 @@ class MCTS:
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
         for i in range(num_iterations):
-            print("Iteration: ", i)
+            self.root.state.iterations = num_iterations
             end_node = self.simulate_playout()
             self.back_propagate(end_node)
 
@@ -137,9 +138,10 @@ class State:
         self.action = action
         self.colour = PlayerColor
         self.is_terminal = None 
+        self.iterations = 0
 
     # Called on TreeNode.expand
-    def get_possible_states(self):
+    def get_possible_states(self, iterations):
         possible_states = []
         curr_board = self.board
         for coord, coord_colour in curr_board.items():
@@ -151,6 +153,8 @@ class State:
                             new_state = self.update_state(tetromino)
                             if new_state != None: 
                                 possible_states.append(new_state)
+                        if len(possible_states) == iterations:
+                            return possible_states
         return possible_states
 
     # get all possible placement coords
@@ -291,107 +295,10 @@ class State:
 class Tetromino:
 
     variations = {
-        "O": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).down(1),
-            Coord(0, 0).right(1).down(1)
-        ],
-        "I-H": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).right(2),
-            Coord(0, 0).right(3)
-        ],
-        "I-V": [
-            Coord(0, 0),
-            Coord(0, 0).down(1),
-            Coord(0, 0).down(2),
-            Coord(0, 0).down(3)
-        ],
-        "T-U": [
-            Coord(0, 0),
-            Coord(0, 0).up(1),
-            Coord(0, 0).up(1).right(1),
-            Coord(0, 0).up(1).left(1)
-        ],
-        "T-R": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).right(1).down(1),
-            Coord(0, 0).right(1).up(1)
-        ],
-        "T-D": [
-            Coord(0, 0),
+        "Z-V": [Coord(0, 0),
             Coord(0, 0).down(1),
             Coord(0, 0).down(1).left(1),
-            Coord(0, 0).down(1).right(1)
-        ],
-        "T-L": [
-            Coord(0, 0),
-            Coord(0, 0).left(1),
-            Coord(0, 0).left(1).up(1),
-            Coord(0, 0).left(1).down(1)
-        ],
-        "L-U": [
-            Coord(0, 0),
-            Coord(0, 0).left(1),
-            Coord(0, 0).left(1).up(1),
-            Coord(0, 0).left(1).up(2)
-        ],
-        "L-R": [
-            Coord(0, 0),
-            Coord(0, 0).up(1),
-            Coord(0, 0).up(1).right(1),
-            Coord(0, 0).up(1).right(2)
-        ],
-        "L-D": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).right(1).down(1),
-            Coord(0, 0).right(1).down(2)
-        ],
-        "L-L": [
-            Coord(0, 0),
-            Coord(0, 0).down(1),
-            Coord(0, 0).down(1).left(1),
-            Coord(0, 0).down(1).left(2)
-        ],
-        "J-U": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).right(1).up(1),
-            Coord(0, 0).right(1).up(2)
-        ],
-        "J-R": [
-            Coord(0, 0),
-            Coord(0, 0).down(1),
-            Coord(0, 0).down(1).right(1),
-            Coord(0, 0).down(1).right(2)
-        ],
-        "J-D": [
-            Coord(0, 0),
-            Coord(0, 0).left(1),
-            Coord(0, 0).left(1).down(1),
-            Coord(0, 0).left(1).down(2)
-        ],
-        "J-L": [
-            Coord(0, 0),
-            Coord(0, 0).up(1),
-            Coord(0, 0).up(1).left(1),
-            Coord(0, 0).up(1).left(2)
-        ],
-        "S-H": [
-            Coord(0, 0),
-            Coord(0, 0).right(1),
-            Coord(0, 0).right(1).up(1),
-            Coord(0, 0).right(2).up(1)
-        ],
-        "S-V": [
-            Coord(0, 0),
-            Coord(0, 0).up(1),
-            Coord(0, 0).up(1).left(1),
-            Coord(0, 0).up(2).left(1)
+            Coord(0, 0).down(2).left(1)
         ],
         "Z-H": [
             Coord(0, 0),
@@ -399,10 +306,107 @@ class Tetromino:
             Coord(0, 0).left(1).up(1),
             Coord(0, 0).left(2).up(1)
         ],
-        "Z-V": [Coord(0, 0),
+        "S-V": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).left(1),
+            Coord(0, 0).up(2).left(1)
+        ],
+        "S-H": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).up(1),
+            Coord(0, 0).right(2).up(1)
+        ],
+        "J-L": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).left(1),
+            Coord(0, 0).up(1).left(2)
+        ],
+        "J-D": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).down(1),
+            Coord(0, 0).left(1).down(2)
+        ],
+        "J-R": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).right(1),
+            Coord(0, 0).down(1).right(2)
+        ],
+        "J-U": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).up(1),
+            Coord(0, 0).right(1).up(2)
+        ],
+        "L-L": [
+            Coord(0, 0),
             Coord(0, 0).down(1),
             Coord(0, 0).down(1).left(1),
-            Coord(0, 0).down(2).left(1)
+            Coord(0, 0).down(1).left(2)
+        ],
+        "L-D": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).down(1),
+            Coord(0, 0).right(1).down(2)
+        ],
+        "L-R": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).right(1),
+            Coord(0, 0).up(1).right(2)
+        ],
+        "L-U": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).up(1),
+            Coord(0, 0).left(1).up(2)
+        ],
+        "T-L": [
+            Coord(0, 0),
+            Coord(0, 0).left(1),
+            Coord(0, 0).left(1).up(1),
+            Coord(0, 0).left(1).down(1)
+        ],
+        "T-D": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(1).left(1),
+            Coord(0, 0).down(1).right(1)
+        ],
+        "T-R": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(1).down(1),
+            Coord(0, 0).right(1).up(1)
+        ],
+        "T-U": [
+            Coord(0, 0),
+            Coord(0, 0).up(1),
+            Coord(0, 0).up(1).right(1),
+            Coord(0, 0).up(1).left(1)
+        ],
+        "I-V": [
+            Coord(0, 0),
+            Coord(0, 0).down(1),
+            Coord(0, 0).down(2),
+            Coord(0, 0).down(3)
+        ],
+        "I-H": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).right(2),
+            Coord(0, 0).right(3)
+        ],
+        "O": [
+            Coord(0, 0),
+            Coord(0, 0).right(1),
+            Coord(0, 0).down(1),
+            Coord(0, 0).right(1).down(1)
         ]
     }
 
