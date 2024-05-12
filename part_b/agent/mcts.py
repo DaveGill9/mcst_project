@@ -19,9 +19,25 @@ class TreeNode:
             child_node.parent = self
             self.children.append(child_node)
 
-    # Select child to explore in MCTS with random selection strategy (UCB1 in the future) 😼
+    # Select child to explore in MCTS with UCB1😼
     def select_child(self):
-        return random.choice(self.children)
+        if self.visits == 0:    #Can't take log(0). Never been down this path before, so randomly choose a child
+            return random.choice(self.children)
+        else:
+            ucb1_values = []
+            for child in self.children:
+                if child.visits == 0:
+                    ucb1_values.append(float('inf'))  # Set to infinity if child has not been visited yet
+                else:
+                    exploration_factor = 3  # Exploration constant for UCB1
+                    exploitation_term = child.wins / child.visits
+                    exploration_term = exploration_factor * math.sqrt(math.log(self.visits) / child.visits)
+                    ucb1_value = exploitation_term + exploration_term
+                    ucb1_values.append(ucb1_value)
+
+            # Select the child with the highest UCB1 value
+            selected_index = ucb1_values.index(max(ucb1_values))
+            return self.children[selected_index]
     
 class MCTS:
     def __init__(self):
@@ -57,7 +73,7 @@ class MCTS:
             if not current_node.children:
                 current_node.expand()
                 # Polish logic here
-                if len(current_node.children) == 0:
+                if len(current_node.children) == 0: #If still no children
                     current_node.state.count_colours()
                     return current_node
             for child in current_node.children:
