@@ -76,7 +76,7 @@ class MCTS:
                 # If no more children after expansion, game must be terminal set winner
                 if len(current_node.children) == 0: 
                     # winner = current_node.state.count_colours()
-                    winner = current_node.state.colour.opponent
+                    winner = current_node.state.colour
                     current_node.state.is_terminal = winner
                     return current_node
             # Check if a child is terminal
