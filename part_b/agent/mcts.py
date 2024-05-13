@@ -58,8 +58,8 @@ class MCTS:
                 curr_state.board[coord] = colour
 
     # Conduct a search (all simulations) ⭐
-    def search(self, num_iterations):
-        for i in range(num_iterations + 150):
+    def search(self, num_iterations, sim):
+        for i in range(num_iterations * sim):
             self.root.state.iterations = num_iterations
             end_node = self.simulate_playout()
             self.back_propagate(end_node)
@@ -75,7 +75,8 @@ class MCTS:
                 current_node.expand()
                 # If no more children after expansion, game must be terminal set winner
                 if len(current_node.children) == 0: 
-                    winner = current_node.state.count_colours()
+                    # winner = current_node.state.count_colours()
+                    winner = current_node.state.colour.opponent
                     current_node.state.is_terminal = winner
                     return current_node
             # Check if a child is terminal
@@ -142,20 +143,34 @@ class State:
 
     # Called on TreeNode.expand
     def get_possible_states(self, iterations):
-        possible_states = []
+        possible_states = set()
         curr_board = self.board
-        for coord, coord_colour in curr_board.items():
-            if (coord_colour != self.colour):
-                for test_coord in list(self.potential_placements(coord, curr_board)):
-                    # Tetromino is just a list of 4 coordinates
-                    for tetromino in Tetromino.get_all_tetrominos(test_coord):
-                        if self.valid_placement(tetromino):
-                            new_state = self.update_state(tetromino)
-                            if new_state != None: 
-                                possible_states.append(new_state)
-                        if len(possible_states) == iterations:
-                            return possible_states
-        return possible_states
+        board_items = list(curr_board.items())
+        if len(board_items) <= 70:
+            while len(possible_states) <= iterations:
+                coord, coord_colour = random.choice(board_items)
+                if (coord_colour != self.colour):
+                    potential_placements = list(self.potential_placements(coord, curr_board))
+                    test_coord = random.choice(potential_placements)
+                    tetrominoes = Tetromino.get_all_tetrominos(test_coord)
+                    tetromino = random.choice(tetrominoes)
+                    if self.valid_placement(tetromino):
+                        new_state = self.update_state(tetromino)
+                        if new_state != None: 
+                            possible_states.add(new_state)
+            return possible_states
+        else:
+            for coord, coord_colour in curr_board.items():
+                if (coord_colour != self.colour):
+                    for test_coord in list(self.potential_placements(coord, curr_board)):
+                        for tetromino in Tetromino.get_all_tetrominos(test_coord):
+                            if self.valid_placement(tetromino):
+                                new_state = self.update_state(tetromino)
+                                if new_state != None: 
+                                    possible_states.add(new_state)
+                            if len(possible_states) == iterations:
+                                return possible_states
+            return possible_states
 
     # get all possible placement coords
     def potential_placements(self, coord: Coord, curr_board: dict):

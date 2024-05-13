@@ -58,8 +58,26 @@ class Agent:
                             return action
 
         # Run MCTS to select the best action
-        iteration = 50
-        selected_action = self.mcts.search(iteration)
+        board_pieces = len(self.mcts.root.state.board)
+        if board_pieces <= 24:
+            iteration = 30
+            sim = 1
+        elif board_pieces <= 30:
+            iteration = 35
+            sim = 2
+        elif board_pieces <= 49:
+            iteration = 37
+            sim = 2
+        elif board_pieces <= 84:
+            iteration = 40
+            sim = 3
+        elif board_pieces <= 92:
+            iteration = 60
+            sim = 5
+        else:
+            iteration = 100
+            sim = 5
+        selected_action = self.mcts.search(iteration, sim)
 
 
         print(referee["time_remaining"], iteration)
