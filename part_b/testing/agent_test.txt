@@ -1,0 +1,8 @@
+
+GAME 1: * referee @ result: player 2 [agentTest:Agent]
+GAME 1: * referee @ result: player 1 [agent:Agent]
+GAME 2: * referee @ result: player 2 [agentTest:Agent]
+GAME 3: * referee @ result: player 1 [agent:Agent]
+GAME 4: * referee @ result: player 1 [agent:Agent]
+GAME 5: * referee @ result: player 2 [agentTest:Agent]
+GAME 6: * referee @ result: player 2 [agentTest:Agent]

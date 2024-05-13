@@ -58,10 +58,7 @@ class Agent:
                             return action
 
         # Run MCTS to select the best action
-        if referee["time_remaining"] >= 80:
-            iteration = 100
-        else:
-            iteration = 150
+        iteration = 50
         selected_action = self.mcts.search(iteration)
 
 

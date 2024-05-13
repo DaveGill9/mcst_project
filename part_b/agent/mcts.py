@@ -59,7 +59,7 @@ class MCTS:
 
     # Conduct a search (all simulations) ⭐
     def search(self, num_iterations):
-        for i in range(num_iterations):
+        for i in range(num_iterations + 150):
             self.root.state.iterations = num_iterations
             end_node = self.simulate_playout()
             self.back_propagate(end_node)
